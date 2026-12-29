@@ -35,7 +35,7 @@ Con cualquier otra versión o modelo la aplicación se detiene sin grabar. **No 
 
 ### Estado de las pruebas
 
-Probado en **una sola unidad**. El cambio de «Batería baja» y el de la voz completa se han grabado en cascos reales. «Encendido» se ha grabado solo como parte de una voz completa de prueba. **«Apagado» nunca se ha cambiado en cascos reales**; solo en simulación.
+Probado en **una sola unidad**, en la que se han cambiado en los cascos reales los tres avisos (batería baja, encendido y apagado) y la voz completa.
 
 ## Instalación
 
