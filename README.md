@@ -47,7 +47,7 @@ Probado en **una sola unidad**. El cambio de «Batería baja» y el de la voz co
 
 ### 2. Descarga
 
-Pulsa **Code → Download ZIP** en esta página y descomprímelo, por ejemplo en `C:\RazerVoiceStudio`.
+Descarga el ZIP de la [última versión](https://github.com/Matuter0X/razer-voice-studio/releases/latest) y descomprímelo, por ejemplo en `C:\RazerVoiceStudio`.
 
 `RazerVoiceStudio.exe` **no funciona suelto**: necesita los archivos de su carpeta. Para tenerlo a mano, crea un acceso directo. El ejecutable no está firmado, así que Windows puede mostrar un aviso de SmartScreen. Si prefieres no confiar en él, [compílalo tú](#compilar-desde-el-código).
 
