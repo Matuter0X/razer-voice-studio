@@ -144,7 +144,7 @@ python -I codec/build.py ..\libg7221 ..\libg7221-build
 
 ## Componentes de terceros
 
-`codec/barra_codec.exe` enlaza [libg7221](https://github.com/freeswitch/libg7221) (commit `b1a2f1bd`), con licencia LGPL-2.1 y con los cambios que aplica [`codec/build.py`](codec/build.py). Su aviso de licencia está en [`codec/COPYING.libg7221`](codec/COPYING.libg7221). Según ese aviso, G.722.1 está sujeto a patentes de Polycom en la mayoría de países, que ofrece una licencia sin regalías bajo ciertas condiciones: revísalas antes de redistribuir o dar uso comercial.
+`codec/barra_codec.exe` enlaza [libg7221](https://github.com/freeswitch/libg7221) (commit `b1a2f1bd`), con licencia LGPL-2.1 y con los cambios que aplica [`codec/build.py`](codec/build.py). El texto de la licencia está en [`codec/LGPL-2.1.txt`](codec/LGPL-2.1.txt) y el aviso original del proyecto en [`codec/COPYING.libg7221`](codec/COPYING.libg7221). Según ese aviso, G.722.1 está sujeto a patentes de Polycom en la mayoría de países, que ofrece una licencia sin regalías bajo ciertas condiciones: revísalas antes de redistribuir o dar uso comercial.
 
 ## Licencia
 
