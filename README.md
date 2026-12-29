@@ -41,45 +41,29 @@ Probado en **una sola unidad**. El cambio de «Batería baja» y el de la voz co
 
 ### 1. Requisitos
 
-- [Python 3.10 o posterior](https://www.python.org/downloads/) (marca «Add python.exe to PATH» al instalarlo).
-- [ffmpeg](https://ffmpeg.org/download.html) en el PATH. Por ejemplo: `winget install Gyan.FFmpeg`
-- [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), que Windows 11 ya trae.
+Windows 10 u 11 de 64 bits con [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), que Windows 11 ya trae. **No hay que instalar nada más**: el ZIP incluye Python.
 
 ### 2. Descarga
 
-Descarga el ZIP de la [última versión](https://github.com/Matuter0X/razer-voice-studio/releases/latest) y descomprímelo, por ejemplo en `C:\RazerVoiceStudio`.
+Descarga el ZIP de la [última versión](https://github.com/Matuter0X/razer-voice-studio/releases/latest) y **descomprímelo entero**, por ejemplo en `C:\RazerVoiceStudio`. Usa el ZIP de la versión, no «Code → Download ZIP», que no lleva Python.
 
-`RazerVoiceStudio.exe` **no funciona suelto**: necesita los archivos de su carpeta. Para tenerlo a mano, crea un acceso directo. El ejecutable no está firmado, así que Windows puede mostrar un aviso de SmartScreen. Si prefieres no confiar en él, [compílalo tú](#compilar-desde-el-código).
+`RazerVoiceStudio.exe` **no funciona suelto**: necesita los archivos de su carpeta. Para tenerlo a mano, crea un acceso directo. El ejecutable no está firmado, así que Windows puede mostrar un aviso de SmartScreen.
 
 ### 3. Copia de seguridad (obligatoria, antes de nada)
 
-La aplicación no incluye la voz de fábrica: la toma de **tus propios cascos**. Haz la copia mientras conserven la voz original, porque es lo único a lo que podrás volver.
+La aplicación no incluye la voz de fábrica: la toma de **tus propios cascos**. Enciéndelos en modo 2,4 GHz, abre la aplicación y pulsa **Hacer copia de seguridad**. Tarda un par de minutos, no graba nada y la guarda en la carpeta `copia_cascos`.
 
-Enciende los cascos en modo 2,4 GHz, abre PowerShell en la carpeta y ejecuta, una orden tras otra:
-
-```powershell
-mkdir copia_cascos
-```
-
-```powershell
-python -I lector.py volcar copia_cascos/flash_1.bin
-```
-
-```powershell
-python -I lector.py volcar copia_cascos/flash_2.bin
-```
-
-Cada copia tarda unos minutos y termina mostrando un valor `sha256`. Los dos deben ser **iguales**. Si no lo son, borra ambos archivos y repite; no grabes nada con copias distintas.
+Hazla con la voz original. Si los cascos ya tienen sonidos cambiados con esta aplicación, se negará: necesitas la carpeta `copia_cascos` de entonces.
 
 > [!IMPORTANT]
-> Guarda `flash_1.bin` y `flash_2.bin` también en otro sitio. Son únicos de tu unidad e incluyen datos como su dirección Bluetooth: **no los compartas** ni los subas a ningún sitio.
+> Guarda `copia_cascos` también en otro sitio: es lo único a lo que podrás volver. **Al actualizar de versión, copia a la carpeta nueva `copia_cascos` y el archivo `estado.json`.** No compartas la copia.
 
 ## Uso
 
 1. Enciende los cascos, ciérralos a llamadas y música, y abre `RazerVoiceStudio.exe`.
 2. Comprueba que a la izquierda aparezcan **Conectados**, la versión y la batería. Para grabar hace falta al menos un 30 %.
 3. Elige el aviso: Batería baja, Encendido o Apagado.
-4. Arrastra un audio o haz clic para elegirlo (MP3, WAV, M4A, OGG, FLAC). Se usan como máximo **3 segundos**; para el apagado recomendamos alrededor de 1.
+4. Arrastra un audio o haz clic para elegirlo (MP3, WAV, M4A, AAC, OGG, FLAC). Se usan como máximo **3 segundos**; para el apagado recomendamos alrededor de 1.
 5. Escúchalo con **Así sonará**.
 6. Pulsa **Grabar en los cascos**, lee las indicaciones y acepta el riesgo.
 7. Espera a ver **Terminado**. No cierres la ventana, no quites el receptor ni suspendas el equipo.
@@ -98,8 +82,8 @@ La primera vez, activa **Modo ensayo** y recorre el proceso completo sin tocar l
 |---|---|
 | «Los cascos no contestan», aunque el audio suena | Apágalos, desenchufa el receptor 10 segundos, enchúfalo y enciéndelos. |
 | Aviso rojo **No apagues los cascos** | Déjalos encendidos y pulsa «Restaurar todo». |
-| «Falta la copia de seguridad» | Completa el paso 3 de la instalación. |
-| «No encuentro ffmpeg» | Instálalo y vuelve a abrir la aplicación. |
+| Aviso «Antes de nada: copia de seguridad» | Completa el paso 3 de la instalación. |
+| «Descomprime el ZIP entero» o no arranca el motor | Vuelve a descomprimir el ZIP de la versión completo. |
 | La versión no es `01 07 00 00` | Tu unidad no está soportada. |
 
 ## Privacidad
@@ -111,7 +95,7 @@ No usa internet ni envía datos. Los registros de cada grabación se guardan en 
 | Archivo | Función |
 |---|---|
 | `ui/`, `tauri/` | Ventana (Tauri 2, HTML, CSS y JavaScript). No habla con los cascos. |
-| `motor.py` | Comprobaciones, preparación del audio y secuencia de grabación. |
+| `motor.py` | Comprobaciones, copia de seguridad, preparación del audio y secuencia de grabación. |
 | `lector.py` | Lectura por USB con una lista cerrada de órdenes. No puede escribir. |
 | `grabador.py` | Añade las órdenes de escritura de audio. |
 | `imagen.py` | Formato de la imagen de voz. |
@@ -143,6 +127,8 @@ python -I codec/build.py ..\libg7221 ..\libg7221-build
 ```
 
 ## Componentes de terceros
+
+El ZIP incluye el [paquete portátil oficial de Python 3.12.10](https://www.python.org/downloads/release/python-31210/); su licencia está en `python/LICENSE.txt`.
 
 `codec/barra_codec.exe` enlaza [libg7221](https://github.com/freeswitch/libg7221) (commit `b1a2f1bd`), con licencia LGPL-2.1 y con los cambios que aplica [`codec/build.py`](codec/build.py). El texto de la licencia está en [`codec/LGPL-2.1.txt`](codec/LGPL-2.1.txt) y el aviso original del proyecto en [`codec/COPYING.libg7221`](codec/COPYING.libg7221). Según ese aviso, G.722.1 está sujeto a patentes de Polycom en la mayoría de países, que ofrece una licencia sin regalías bajo ciertas condiciones: revísalas antes de redistribuir o dar uso comercial.
 

@@ -18,6 +18,7 @@ let selected = "bateria";
 let custom = {};
 const chosen = {}; // archivo elegido por aviso
 let busy = false, writing = false, danger = false;
+let hasBackup = true;
 
 // ---- dibujo ----
 function renderSounds() {
@@ -46,6 +47,10 @@ function render() {
   $("drop").classList.toggle("ready", !!file?.ok);
   for (const id of ["drop", "playOriginal", "restoreOne", "restoreAll", "check", "dangerRestore"]) $(id).disabled = busy;
   $("playMine").disabled = busy || !file?.ok;
+  // sin copia de seguridad no hay original con el que comparar ni al que volver
+  $("nobackup").hidden = hasBackup;
+  $("backup").disabled = busy || $("rehearsal").checked;
+  if (!hasBackup) for (const id of ["drop", "playOriginal", "restoreOne", "restoreAll"]) $(id).disabled = true;
   $("apply").disabled = busy || danger || !file?.ok;
   $("rehearsal").disabled = busy || danger;
   $("cancel").hidden = !writing;
@@ -101,7 +106,12 @@ listen("motor", ({ payload }) => {
   const e = JSON.parse(payload);
   if (e.paso) showStep(e);
   else if (e.cascos) showHeadset(e.cascos, e.bateria);
-  else if (e.personalizados) { custom = e.personalizados; renderSounds(); }
+  else if (e.avance != null) {
+    const line = $("result").querySelector("p");
+    if (line) line.textContent = `${e.texto}: ${e.avance} %`;
+  }
+  if (e.personalizados) { custom = e.personalizados; renderSounds(); }
+  if (e.copia != null) { hasBackup = e.copia; render(); }
 });
 
 async function engine(args, write = false) {
@@ -127,14 +137,56 @@ async function check() {
   if (!end.ok) showResult(false, "No se pueden leer los cascos", end.texto);
 }
 
+// Convierte cualquier audio a WAV de 16 kHz mono con el propio WebView2 (sin ffmpeg).
+async function convert(path, sound, name) {
+  const raw = await invoke("leer_audio", { ruta: path });
+  let audio;
+  try { audio = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(raw); }
+  catch { throw "no puedo leer ese archivo de audio"; }
+  const length = Math.min(audio.length, 60 * 16000);
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i));
+  const wav = new DataView(new ArrayBuffer(44 + length * 2));
+  const text = (at, s) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); wav.setUint32(4, 36 + length * 2, true); text(8, "WAVEfmt ");
+  wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+  wav.setUint32(24, 16000, true); wav.setUint32(28, 32000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+  text(36, "data"); wav.setUint32(40, length * 2, true);
+  for (let i = 0; i < length; i++) {
+    const v = channels.reduce((sum, c) => sum + c[i], 0) / channels.length;
+    wav.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true);
+  }
+  return invoke("guardar_audio", { sonido: sound, nombre: name, datos: Array.from(new Uint8Array(wav.buffer)) });
+}
+
 async function prepare(path) {
   const sound = selected;
   const name = path.split(/[\\/]/).pop();
-  chosen[sound] = { path, name, info: "Convirtiendo…", ok: false };
+  chosen[sound] = { name, info: "Convirtiendo…", ok: false };
+  busy = true;
   render();
-  const end = await engine(["preparar", sound, path, `TEMP/${sound}.wav`]);
-  chosen[sound] = { path, name, info: end.texto, ok: end.ok };
+  try {
+    const wav = await convert(path, sound, name);
+    const end = await engine(["preparar", sound, wav, `TEMP/${sound}.wav`]);
+    chosen[sound] = { path: wav, name, info: end.texto, ok: end.ok };
+  } catch (error) {
+    chosen[sound] = { name, info: String(error), ok: false };
+    busy = false;
+  }
   render();
+}
+
+async function backup(confirmed = false) {
+  resetSteps();
+  showResult(true, "Haciendo la copia de seguridad", "No quites el receptor ni apagues los cascos.");
+  const end = await engine(confirmed ? ["copiar", "--confirmar"] : ["copiar"]);
+  if (end.ok) {
+    showResult(true, "Copia guardada", "Está en la carpeta copia_cascos. Guárdala también en otro sitio y no la compartas.");
+  } else if (end.confirmar) {
+    showResult(false, "Falta tu confirmación", end.texto);
+    $("never").checked = false;
+    $("unknownYes").disabled = true;
+    $("unknown").showModal();
+  } else showResult(false, "No se ha hecho la copia", end.texto);
 }
 
 async function play(file) {
@@ -220,12 +272,17 @@ $("apply").onclick = () => flash(selected, chosen[selected].path);
 $("restoreOne").onclick = () => flash(selected, "original");
 $("restoreAll").onclick = $("dangerRestore").onclick = () => flash("todo", "original");
 $("check").onclick = check;
+$("backup").onclick = () => backup();
+$("never").onchange = () => { $("unknownYes").disabled = !$("never").checked; };
+$("unknownNo").onclick = () => $("unknown").close();
+$("unknownYes").onclick = () => { $("unknown").close(); backup(true); };
 $("cancel").onclick = () => { $("cancel").hidden = true; invoke("cancelar"); };
 $("risk").onchange = () => { $("yes").disabled = !$("risk").checked; };
 $("rehearsal").onchange = () => {
   $("rehearsing").hidden = !$("rehearsal").checked;
   resetSteps();
   offline("Sin comprobar");
+  render();
 };
 
 // foto propia de los cascos (opcional, se guarda solo en este equipo)

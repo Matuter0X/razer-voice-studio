@@ -4,6 +4,8 @@ registro/
 estado.json
 *.bin
 prueba.wav
+# Python portatil: solo va en el ZIP de la Release
+python/
 __pycache__/
 tauri/target/
 tauri/gen/

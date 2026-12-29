@@ -1,7 +1,10 @@
 """Ensaya el motor con cascos simulados. No toca el USB."""
+import array
 import json
+import math
 import subprocess
 import sys
+import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -9,8 +12,11 @@ sys.path.insert(0, str(ROOT))
 import motor  # noqa: E402
 
 tone = ROOT / "prueba.wav"
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=700:duration=1.2", str(tone)],
-               check=True)
+with wave.open(str(tone), "wb") as w:  # 1,2 s a 700 Hz
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(16000)
+    w.writeframes(array.array("h", (int(9000 * math.sin(2 * math.pi * 700 * i / 16000)) for i in range(19200))).tobytes())
 
 
 def run(*args):

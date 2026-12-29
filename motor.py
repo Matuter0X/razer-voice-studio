@@ -1,6 +1,7 @@
 """Motor de la aplicacion. Emite una linea JSON por evento.
 
 python -I -u -X utf8 motor.py detectar
+                              copiar [--confirmar]                     (copia de la voz; no graba)
                               escuchar <sonido> <salida.wav>           (aviso original)
                               preparar <sonido> <audio> <salida.wav>   (convierte y deja oir el resultado)
                               grabar <sonido> <audio|original>         (cambia solo ese sonido)
@@ -11,9 +12,9 @@ La linea "cancelar" por la entrada estandar detiene la grabacion si aun no se ha
 """
 import array
 import contextlib
+import hashlib
 import json
 import math
-import shutil
 import struct
 import subprocess
 import sys
@@ -42,6 +43,31 @@ MAX_IMAGE = 114688
 STATE = ROOT / "estado.json"
 BACKUPS = ROOT / "copia_cascos"
 CODEC = ROOT / "codec" / "barra_codec.exe"
+# SHA-256 de los 22 clips de fabrica: solo huellas, para no tomar una voz ya modificada como original
+FACTORY = (
+    "2b7fc8ebaf29adbe89d08a217d911993cdf225d36edc67687c1275641f5717d4",
+    "670e35248289e5639a42ec8203ff4a9cc275e80c3dc8265f511ee481f777c90c",
+    "8941f66e2b99e329ed726622d3973fe301d2548f8496cc4472f7be197501e18b",
+    "c09d935934df151831235c372bac8d3deaa8a533e18c7c46d789150b34a8098f",
+    "73d6f91a1740c0cf6bc5de39c2e99958676f8ff2d2022d6dd153dd721a0cce86",
+    "3b129730982e878ccb1301be0081684b3c909fb7531c0e2587b5b4a8be92da24",
+    "5182bcb4b5a3d3004492d06574e044a7130cba500e85b23614a12cb3b57a8a6c",
+    "acbb6136db38a647091c50ce240bfbe125c84b603a490009aa8815b41205bd97",
+    "bae96978a36a755ee911be8b62debc4021b8115251a6f14de74fc407ab371c7a",
+    "39ecbf66ac0fb28fa8fbaab2ea28ed6905a67f5d669671a023af92cf92f562d6",
+    "112c533444e427834764970391de670112fa2eab2c0b5542b4583fc258885431",
+    "46fc4c99a8ada3a8d03a0ede0b620a3379d1996d7c8d40faa21638a189a84bed",
+    "01a329472ce8c793f0192eb9fe32b8e04c59b8910fea36328020ee2daef68a83",
+    "6e777dba04da423ab611e6d929b607679089abf09c9de5d6c703c2301996e6cc",
+    "7a643ab75acb0276d5489dd0d08ea0be53c12a99eae45928d8d60bfa7116c8f1",
+    "67e2bfd33333145dea06abf0e692c01f368856894bbb7080ad4ffb9804d0511a",
+    "4ac8397d52ff52742553c8263a7b5c8c622c1414407f99c0096632bf5a7fab0b",
+    "2d7fb7f5c95f825301db06e4e52180268a5d35b98b3ad52f491c85d3209bd1e2",
+    "75a9ff13802cf0217b91317a2da8c6e307410a8320f1054499b1c3d119ee3a5a",
+    "8fdc6a1413a6bbd165e0d3d58036288fad65c44224b1908af0fbfa9d320fdb63",
+    "fd8cbf8188885effbe97ad563ad07f871e77aa172ea179b1e20248f4f10675ec",
+    "40ffe6087d79b494ed1f0107f6a7c7717d5b2a990bde078fe2baed1e16dfdd4d",
+)
 OUT = sys.__stdout__
 LOG = None
 cancel = threading.Event()
@@ -69,7 +95,7 @@ def original():
     """La imagen de voz propia de esta unidad, sacada de las dos copias completas."""
     paths = [BACKUPS / n for n in ("flash_1.bin", "flash_2.bin")]
     if not all(p.is_file() for p in paths):
-        raise Stop("falta la copia de seguridad de tus cascos (ver «Copia de seguridad» en el README)")
+        raise Stop("falta la copia de seguridad de tus cascos: usa el botón «Hacer copia de seguridad»")
     a, b = (p.read_bytes() for p in paths)
     img = M.from_flash(a)
     if M.from_flash(b) != img:
@@ -115,16 +141,20 @@ def write_wav(path, pcm):
         w.writeframes(pcm)
 
 
-def make_clip(audio, reference):
-    """Audio del usuario -> clip de los cascos (16 kHz mono, sin silencios, nivel del original)."""
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        raise Stop("no encuentro ffmpeg")
-    r = subprocess.run([ffmpeg, "-v", "error", "-t", "60", "-i", str(audio), "-vn", "-ac", "1", "-ar", "16000",
-                        "-f", "s16le", "-"], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
-    if r.returncode or not r.stdout:
+def read_audio(path):
+    """WAV de 16 kHz mono que prepara la ventana a partir del archivo del usuario."""
+    try:
+        with wave.open(str(path), "rb") as w:
+            if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (1, 2, 16000):
+                raise Stop("formato de audio no admitido")
+            return w.readframes(60 * 16000)
+    except (wave.Error, EOFError):
         raise Stop("no puedo leer ese archivo de audio")
-    a = samples(r.stdout)
+
+
+def make_clip(audio, reference):
+    """Audio del usuario -> clip de los cascos (sin silencios, nivel del original)."""
+    a = samples(read_audio(audio))
     loud = [i for i, x in enumerate(a) if abs(x) > 300]
     if not loud:
         raise Stop("el audio esta en silencio")
@@ -179,7 +209,7 @@ def remember(sound, audio):
     if sound != "todo":
         names.pop(sound, None)
         if audio != "original":
-            names[sound] = Path(audio).name
+            names[sound] = Path(audio).name.removesuffix(".16k.wav")
     STATE.write_text(json.dumps(names, ensure_ascii=False), encoding="utf-8")
     emit(personalizados=names)
 
@@ -273,6 +303,7 @@ def check_headset(dev):
 
 
 def read_flash(dev, length, number, text):
+    """number=None: progreso suelto, fuera de los 8 pasos."""
     if dev.max_len() is None:
         raise Stop("los cascos no confirman el tamaño de lectura")
     data, retries, shown = bytearray(), 0, -1
@@ -288,8 +319,65 @@ def read_flash(dev, length, number, text):
         percent = len(data) * 100 // length
         if percent // 5 != shown:
             shown = percent // 5
-            step(number, "activo", text, percent)
+            if number is None:
+                emit(avance=percent, texto=text)
+            else:
+                step(number, "activo", text, percent)
     return bytes(data)
+
+
+def has_backup():
+    return all((BACKUPS / n).is_file() for n in ("flash_1.bin", "flash_2.bin"))
+
+
+def voice_state(clips):
+    """'fabrica', 'modificada' (solo cambian sonidos que edita la app) o 'distinta' (otra variante)."""
+    ours = {clip for _, clip in SOUNDS.values()}
+    same = [hashlib.sha256(c).hexdigest() == h for c, h in zip(clips, FACTORY)]
+    if all(same):
+        return "fabrica"
+    return "modificada" if all(ok for i, ok in enumerate(same) if i not in ours) else "distinta"
+
+
+def save_backup(first, second, confirmed):
+    """Guarda las dos lecturas de la zona de voz. Nunca sobrescribe."""
+    images = [bytes(M.AUDIO_FLASH) + data for data in (first, second)]
+    voice = M.from_flash(images[0])
+    if M.from_flash(images[1]) != voice:
+        raise Stop("las dos lecturas no coinciden; vuelve a intentarlo")
+    state = voice_state(check(voice))
+    if state == "modificada":
+        raise Stop("tus cascos ya tienen sonidos cambiados, así que esta no sería la voz de fábrica. "
+                   "Copia aquí la carpeta copia_cascos de tu instalación anterior.")
+    if state == "distinta" and not confirmed:
+        return False
+    BACKUPS.mkdir(exist_ok=True)
+    targets = [BACKUPS / n for n in ("flash_1.bin", "flash_2.bin")]
+    if any(t.exists() for t in targets):
+        raise Stop("ya hay archivos en copia_cascos; no se sobrescriben. Muévelos a otra carpeta.")
+    temps = [t.with_suffix(".tmp") for t in targets]
+    for temp, image in zip(temps, images):
+        temp.write_bytes(image)
+    for temp, target in zip(temps, targets):
+        temp.rename(target)
+    return True
+
+
+def backup_job(confirmed):
+    if has_backup():
+        raise Stop("ya hay una copia de seguridad; no se sobrescribe")
+    dev = connect(None, False)
+    try:
+        check_headset(dev)
+        first, second = (read_flash(dev, REGION, None, f"Leyendo la voz, pasada {i} de 2") for i in (1, 2))
+    finally:
+        dev.route(0)
+    if save_backup(first, second, confirmed):
+        emit(copia=True)
+        emit(fin=True, ok=True, texto="Copia de seguridad guardada.")
+    else:
+        emit(fin=True, ok=False, confirmar=True, peligro=False,
+             texto="La voz de tus cascos no coincide con la de fábrica conocida.")
 
 
 def flash_job(sound, audio, rehearsal, fault):
@@ -373,13 +461,17 @@ def main():
     command = args[0]
     try:
         if command == "detectar":
-            emit(personalizados=custom())
+            emit(personalizados=custom(), copia=has_backup())
             dev = connect(None, rehearsal)
             try:
                 check_headset(dev)
                 emit(fin=True, ok=True, texto="Cascos compatibles.")
             finally:
                 dev.route(0)
+        elif command == "copiar":
+            if rehearsal:
+                raise Stop("la copia se hace con los cascos reales: desactiva el modo ensayo")
+            backup_job("--confirmar" in args)
         elif command == "escuchar":
             clip = M.read_clips(original())[SOUNDS[args[1]][1]]
             write_wav(args[2], codec("d", clip[6:], clip[5] * 12))

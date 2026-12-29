@@ -112,6 +112,8 @@ dialog ul { margin: 12px 0 16px 18px; color: var(--muted); }
 .accept { display: flex; gap: 10px; margin-bottom: 18px; cursor: pointer; }
 .accept input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; margin-top: 2px; }
 :root { color-scheme: dark; }
+#nobackup { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#nobackup .ghost { white-space: nowrap; color: var(--text); }
 
 @media (max-width: 1040px) { .work { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

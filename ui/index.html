@@ -49,6 +49,10 @@
       <div><strong>No apagues los cascos</strong><p id="dangerText"></p></div>
       <button id="dangerRestore">Restaurar todo</button>
     </div>
+    <div id="nobackup" class="note" hidden>
+      <p><strong>Antes de nada: copia de seguridad.</strong> Guarda la voz de fábrica de tus cascos. Tarda un par de minutos y no graba nada.</p>
+      <button class="ghost" id="backup">Hacer copia de seguridad</button>
+    </div>
     <div id="rehearsing" class="note" hidden>Modo ensayo: todo es simulado y los cascos no cambian.</div>
 
     <header><h1>Tus avisos</h1><p>Elige uno. Se cambian de uno en uno y los demás no se tocan.</p></header>
@@ -88,6 +92,14 @@
     </ul>
     <label class="accept"><input type="checkbox" id="risk"> Acepto que, si algo falla, los cascos podrían quedar inutilizados.</label>
     <div class="row end"><button class="ghost" id="no">Volver</button><button class="primary" id="yes" disabled>Grabar ahora</button></div>
+  </dialog>
+
+  <dialog id="unknown">
+    <h2>Tu voz no coincide con la conocida</h2>
+    <ul><li>Puede ser otra variante de fábrica, o una voz ya modificada con otra herramienta.</li>
+      <li>La copia que guardes será lo único a lo que podrás volver.</li></ul>
+    <label class="accept"><input type="checkbox" id="never"> Confirmo que la voz de estos cascos nunca se ha modificado.</label>
+    <div class="row end"><button class="ghost" id="unknownNo">Cancelar</button><button class="primary" id="unknownYes" disabled>Guardar copia</button></div>
   </dialog>
 
   <script src="app.js"></script>
