@@ -1,0 +1,9 @@
+# datos de tu unidad: nunca se publican
+copia_cascos/
+registro/
+estado.json
+*.bin
+prueba.wav
+__pycache__/
+tauri/target/
+tauri/gen/

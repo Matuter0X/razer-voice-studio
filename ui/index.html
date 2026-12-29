@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Razer Voice Studio</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <span class="logo"><i></i><i></i><i></i><i></i></span>
+      <div><strong>Razer Voice Studio</strong><small>Para Barracuda X · no oficial</small></div>
+    </div>
+
+    <button class="art" id="art" title="Poner una foto de tus cascos">
+      <svg viewBox="0 0 240 230" aria-hidden="true">
+        <defs>
+          <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4250"/><stop offset="1" stop-color="#14181f"/></linearGradient>
+          <linearGradient id="pad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2029"/><stop offset="1" stop-color="#090b0f"/></linearGradient>
+        </defs>
+        <path d="M46 128C36 4 204 4 194 128" fill="none" stroke="url(#shell)" stroke-width="19" stroke-linecap="round"/>
+        <path d="M70 52C100 24 140 24 170 52" fill="none" stroke="#566070" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+        <rect x="68" y="122" width="24" height="82" rx="12" fill="url(#pad)"/>
+        <rect x="148" y="122" width="24" height="82" rx="12" fill="url(#pad)"/>
+        <rect x="26" y="112" width="54" height="102" rx="27" fill="url(#shell)" stroke="#4a5362"/>
+        <rect x="160" y="112" width="54" height="102" rx="27" fill="url(#shell)" stroke="#4a5362"/>
+        <circle id="led" cx="53" cy="192" r="3.5"/>
+      </svg>
+    </button>
+    <input type="file" id="photoFile" accept="image/*" hidden>
+
+    <h2>Barracuda X <span>2022</span></h2>
+    <dl>
+      <div><dt>Estado</dt><dd id="link">Sin comprobar</dd></div>
+      <div><dt>Versión</dt><dd id="version">—</dd></div>
+      <div><dt>Batería</dt><dd><span class="battery"><i id="charge"></i></span><b id="percent">—</b></dd></div>
+    </dl>
+    <button class="ghost" id="check">Comprobar cascos</button>
+
+    <div class="bottom">
+      <button class="ghost" id="restoreAll">Restaurar todo de fábrica</button>
+      <label class="switch"><input type="checkbox" id="rehearsal"><span></span>Modo ensayo</label>
+    </div>
+  </aside>
+
+  <main>
+    <div id="danger" class="alert" role="alert" hidden>
+      <div><strong>No apagues los cascos</strong><p id="dangerText"></p></div>
+      <button id="dangerRestore">Restaurar todo</button>
+    </div>
+    <div id="rehearsing" class="note" hidden>Modo ensayo: todo es simulado y los cascos no cambian.</div>
+
+    <header><h1>Tus avisos</h1><p>Elige uno. Se cambian de uno en uno y los demás no se tocan.</p></header>
+    <nav id="sounds"></nav>
+
+    <div class="work">
+      <section class="panel" id="editor">
+        <h2 id="soundTitle"></h2>
+        <p class="hint" id="soundWhen"></p>
+        <button class="drop" id="drop">
+          <span class="wave" id="wave"></span>
+          <strong id="fileName">Arrastra un audio o haz clic</strong>
+          <small id="fileInfo">MP3, WAV, M4A u OGG · máximo 3 segundos</small>
+        </button>
+        <div class="row">
+          <button class="ghost" id="playOriginal">▶ Original</button>
+          <button class="ghost" id="playMine" disabled>▶ Así sonará</button>
+        </div>
+        <button class="primary" id="apply" disabled>Grabar en los cascos</button>
+        <button class="link" id="restoreOne">Devolver este aviso al original</button>
+      </section>
+
+      <section class="panel">
+        <div class="head"><h2>Progreso</h2><button class="link" id="cancel" hidden>Cancelar</button></div>
+        <ol id="steps"></ol>
+        <div id="result" class="result" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="confirm">
+    <h2 id="confirmTitle"></h2>
+    <ul>
+      <li>Deja los cascos encendidos, sin llamadas ni audio.</li>
+      <li>No quites el receptor ni suspendas el equipo.</li>
+      <li>No cierres la ventana hasta ver «Terminado».</li>
+    </ul>
+    <label class="accept"><input type="checkbox" id="risk"> Acepto que, si algo falla, los cascos podrían quedar inutilizados.</label>
+    <div class="row end"><button class="ghost" id="no">Volver</button><button class="primary" id="yes" disabled>Grabar ahora</button></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
